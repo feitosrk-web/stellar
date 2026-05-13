@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stellar OS - The Final Frontier</title>
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js" defer></script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
+  <link rel="stylesheet" href="css/master.css" />
+  <script src="js/database.js" defer></script>
+  <script src="js/state.js" defer></script>
+  <script src="js/ui.js" defer></script>
+  <script src="js/auth.js" defer></script>
+  <script src="js/dashboard.js" defer></script>
+  <script src="js/sheetsLab.js" defer></script>
+</head>
+<body data-theme="neptune">
+  <canvas id="cosmicCanvas" aria-hidden="true"></canvas>
+  <div id="cursorAura" aria-hidden="true"></div>
+  <div id="customCursor" aria-hidden="true"></div>
+
+  <section id="introScreen" class="intro-screen" aria-label="Galactic Station">
+    <canvas id="introCanvas" aria-hidden="true"></canvas>
+    <div class="intro-nebula" aria-hidden="true"></div>
+    <div class="intro-beam" aria-hidden="true"></div>
+    <div class="intro-title-wrap">
+      <p class="intro-kicker">Stellar OS</p>
+      <h1 id="introTitle">GALACTIC STATION</h1>
+    </div>
+  </section>
+
+  <section id="authScreen" class="auth-screen">
+    <div class="auth-stars"></div>
+    <div class="auth-card glass">
+      <div class="auth-mark">STELLAR OS</div>
+      <h1 data-i18n="auth.title">Command Login</h1>
+      <p class="muted" data-i18n="auth.subtitle">Entre com suas credenciais para acessar o painel orbital.</p>
+
+      <form id="loginForm" class="auth-form">
+        <label>
+          <span>Email</span>
+          <input id="loginEmail" type="email" autocomplete="email" placeholder="seu@email.com" required />
+        </label>
+        <label>
+          <span data-i18n="auth.password">Senha</span>
+          <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Sua senha" required />
+        </label>
+        <button type="submit" class="primary-action" data-i18n="auth.login">Entrar</button>
+      </form>
+
+      <div class="auth-divider"><span data-i18n="auth.divider">ou crie um acesso local</span></div>
+
+      <form id="registerForm" class="auth-form compact">
+        <label>
+          <span>Email</span>
+          <input id="registerEmail" type="email" autocomplete="email" required />
+        </label>
+        <label>
+          <span data-i18n="auth.password">Senha</span>
+          <input id="registerPassword" type="password" autocomplete="new-password" minlength="4" required />
+        </label>
+        <label>
+          <span data-i18n="auth.gender">Gênero</span>
+          <select id="registerGender" required>
+            <option value="feminino" data-i18n="auth.genderFemale">Feminino</option>
+            <option value="masculino" data-i18n="auth.genderMale">Masculino</option>
+            <option value="neutro" data-i18n="auth.genderNeutral">Neutro</option>
+          </select>
+        </label>
+        <button type="submit" class="ghost-action" data-i18n="auth.create">Criar credencial</button>
+      </form>
+      <p id="authMessage" class="auth-message" role="status"></p>
+    </div>
+  </section>
+
+  <div id="appShell" class="app-shell hidden">
+    <aside class="stellar-sidebar glass">
+      <button id="profileButton" class="profile-chip" title="Perfil" data-i18n-title="sidebar.profile">
+        <div id="profileAvatar" class="profile-avatar">SO</div>
+        <span id="profileNameMini">Operador</span>
+        <small id="profileEmailMini">stellar.local</small>
+      </button>
+
+      <nav class="nav-stack" aria-label="Navegação principal">
+        <button id="dashboardNavButton" class="stellar-nav-btn active" title="Dashboard" data-view="dashboard" data-i18n-title="sidebar.dashboard">▦</button>
+        <button id="sheetsNavButton" class="stellar-nav-btn" title="Sheets Lab" data-view="sheets" data-i18n-title="sidebar.sheets">▤</button>
+        <button id="databaseNavButton" class="stellar-nav-btn" title="Database" data-view="database" data-i18n-title="sidebar.database">▣</button>
+      </nav>
+
+      <div class="nav-stack">
+        <button id="settingsButton" class="stellar-nav-btn" title="Configurações" data-i18n-title="sidebar.settings">⚙</button>
+        <button id="logoutButton" class="stellar-nav-btn" title="Sair" data-i18n-title="sidebar.logout">⏻</button>
+      </div>
+    </aside>
+
+    <main class="app">
+      <section id="dashboardView" class="view-panel">
+        <header class="hero-panel glass">
+          <div>
+            <div class="eyebrow">Cosmic PlayStation 2026</div>
+            <h1 id="welcomeTitle">Bem-vindo, Comandante</h1>
+            <p class="muted" data-i18n="dashboard.subtitle">Mapa de orientação de movimentação com filtros multi-nível, checklist persistente e sticky header.</p>
+          </div>
+          <div class="toolbar">
+            <label class="button-like neon-border">
+              <span data-i18n="dashboard.upload">Upload Orientador</span>
+              <input id="csvInput" type="file" accept=".csv,text/csv,.xlsx,.xls" hidden />
+            </label>
+            <button id="toggleColumnsButton" class="button-like hidden" data-i18n="dashboard.columns">Colunas</button>
+            <button id="clearChecksButton" class="button-like hidden" data-i18n="dashboard.clear">Limpar checklist</button>
+            <button id="downloadPdfButton" class="button-like hidden" data-i18n="dashboard.exportDone">Exportar Concluídos</button>
+          </div>
+        </header>
+
+        <section class="metric-grid">
+          <article class="metric-card glass"><span data-i18n="metrics.total">Total</span><strong id="totalCount">0</strong></article>
+          <article class="metric-card glass"><span data-i18n="metrics.done">Migrados</span><strong id="migratedCount">0</strong></article>
+          <article class="metric-card glass"><span data-i18n="metrics.remaining">Restantes</span><strong id="remainingCount">0</strong></article>
+        </section>
+
+        <section class="glass data-panel">
+          <div class="panel-head">
+            <div>
+              <h2 data-i18n="dashboard.map">Mapa de Movimentação</h2>
+              <p id="resultInfo" class="muted">Aguardando importação de dados.</p>
+            </div>
+            <label class="search-box hidden">
+              <span>⌕</span>
+              <input id="globalSearch" type="search" data-i18n-placeholder="dashboard.search" placeholder="Busca global por programa, arquivo, ação ou destino..." />
+            </label>
+          </div>
+
+          <div id="columnManager" class="column-manager glass-lite hidden">
+            <div class="panel-head small">
+              <div>
+                <h3 data-i18n="dashboard.columnVisibility">Visibilidade de Colunas</h3>
+                <p class="muted" data-i18n="dashboard.columnHint">Marque as colunas para a tabela e relatórios.</p>
+              </div>
+              <button id="showAllColumnsButton" class="button-like small" data-i18n="dashboard.showAll">Mostrar todas</button>
+            </div>
+            <div id="columnVisibilityList" class="column-grid"></div>
+          </div>
+
+          <div id="emptyState" class="empty-state dashboard-awaiting-state">
+            <strong>Sistemas Prontos.</strong>
+            <span>Aguardando transmissão de dados (CSV/XLSX)...</span>
+          </div>
+
+          <div id="tableShell" class="table-shell hidden">
+            <div id="tableScroll" class="table-scroll">
+              <table class="stellar-table">
+                <thead id="tableHead"></thead>
+                <tbody id="tableBody"></tbody>
+              </table>
+              <div id="lazySentinel" class="lazy-sentinel hidden" data-i18n="dashboard.lazy">Role para carregar mais arquivos</div>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <section id="sheetsLabView" class="view-panel hidden">
+        <header class="hero-panel glass">
+          <div>
+            <div class="eyebrow">Final Frontier</div>
+            <h1 data-i18n="sheets.title">Sheets Lab</h1>
+            <p class="muted" data-i18n="sheets.subtitle">Planilhas CSV/XLSX com abas, filtros por coluna, edição manual e exportação profissional.</p>
+          </div>
+          <div class="toolbar">
+            <label class="button-like neon-border">
+              <span data-i18n="sheets.upload">Upload CSV/XLSX</span>
+              <input id="sheetsInput" type="file" accept=".csv,text/csv,.xlsx,.xls" hidden />
+            </label>
+            <select id="sheetsActionSelect" class="neon-select">
+              <option value="" data-i18n="sheets.editMenu">Menu de edição</option>
+              <option value="upper">Texto: MAIÚSCULO</option>
+              <option value="lower">Texto: minúsculo</option>
+              <option value="capitalized">Texto: Capitalizado</option>
+              <option value="cpf">Documento: CPF</option>
+              <option value="phone">Documento: Telefone</option>
+              <option value="date">Data: DD/MM/AAAA</option>
+            </select>
+            <button id="applySheetsActionButton" class="button-like" data-i18n="sheets.apply">Aplicar</button>
+            <div class="export-menu">
+              <button id="exportMenuButton" class="button-like" data-i18n="sheets.exportMenu">Exportar</button>
+              <div id="exportMenuList" class="export-menu-list glass hidden">
+                <button id="exportCsvButton" class="export-menu-item" data-i18n="sheets.exportCsv">Exportar como CSV</button>
+                <button id="exportPdfButton" class="export-menu-item" data-i18n="sheets.exportPdf">Exportar como PDF</button>
+                <button id="exportXlsxButton" class="export-menu-item" data-i18n="sheets.exportXlsx">Exportar como XLSX</button>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <section class="metric-grid">
+          <article class="metric-card glass"><span data-i18n="metrics.rows">Linhas</span><strong id="sheetsRowsCount">0</strong></article>
+          <article class="metric-card glass"><span data-i18n="metrics.columns">Colunas</span><strong id="sheetsColumnsCount">0</strong></article>
+          <article class="metric-card glass"><span data-i18n="metrics.emptyCells">Células Vazias</span><strong id="sheetsEmptyCount">0</strong></article>
+        </section>
+
+        <section class="glass data-panel">
+          <div class="panel-head">
+            <div>
+              <h2 data-i18n="sheets.lab">Laboratório de Dados</h2>
+              <p id="sheetsInfo" class="muted">Carregue um CSV ou XLSX para iniciar.</p>
+            </div>
+            <label class="search-box">
+              <span>⌕</span>
+              <input id="sheetsGlobalSearch" type="search" data-i18n-placeholder="sheets.search" placeholder="Buscar em todas as abas..." />
+            </label>
+          </div>
+
+          <div id="sheetTabs" class="sheet-tabs"></div>
+          <div id="sheetsEmptyState" class="empty-state">
+            <strong data-i18n="sheets.noData">Nenhuma planilha carregada</strong>
+            <span data-i18n="sheets.noDataHint">Arquivos XLSX com múltiplas abas criam tabs automaticamente.</span>
+          </div>
+
+          <div id="sheetsTableShell" class="table-shell hidden">
+            <div id="sheetsTableScroll" class="table-scroll">
+              <table class="stellar-table sheets-table">
+                <thead id="sheetsTableHead"></thead>
+                <tbody id="sheetsTableBody"></tbody>
+              </table>
+              <div id="sheetsLazySentinel" class="lazy-sentinel hidden" data-i18n="sheets.lazy">Role para carregar mais linhas</div>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <section id="databaseView" class="view-panel hidden">
+        <header class="hero-panel glass">
+          <div>
+            <div class="eyebrow">Secure Core</div>
+            <h1 data-i18n="database.title">Banco de Dados</h1>
+            <p class="muted" data-i18n="database.subtitle">Área restrita para visualizar registros locais do IndexedDB.</p>
+          </div>
+          <div class="toolbar">
+            <select id="databaseTableSelect" class="neon-select">
+              <option value="users" data-i18n="database.users">Perfis de usuários</option>
+              <option value="userPerfil">UserPerfil Expandido</option>
+              <option value="history" data-i18n="database.history">Arquivos salvos</option>
+              <option value="fonts" data-i18n="database.fonts">Fontes carregadas</option>
+              <option value="accessLogs" data-i18n="database.accessLogs">Logs de acesso</option>
+              <option value="settings" data-i18n="database.settings">Configurações</option>
+            </select>
+            <button id="refreshDatabaseButton" class="button-like" data-i18n="database.refresh">Atualizar</button>
+          </div>
+        </header>
+
+        <section class="glass data-panel">
+          <div id="databaseRestrictedNotice" class="database-restricted hidden">
+            <strong>Acesso Negado</strong>
+            <span>Identifique-se com o perfil Dono para acessar o centro de dados.</span>
+          </div>
+
+          <div id="databaseTools" class="database-tools">
+            <div class="database-tool-row">
+              <label>
+                <span>Where</span>
+                <input id="databaseWhereColumn" type="text" placeholder="campo" />
+              </label>
+              <label>
+                <span>Operador</span>
+                <select id="databaseWhereOperator">
+                  <option value="contains">contem</option>
+                  <option value="equals">=</option>
+                  <option value="startsWith">comeca com</option>
+                  <option value="gt">&gt;</option>
+                  <option value="lt">&lt;</option>
+                </select>
+              </label>
+              <label>
+                <span>Valor</span>
+                <input id="databaseWhereValue" type="text" placeholder="valor" />
+              </label>
+              <label>
+                <span>Sort</span>
+                <input id="databaseSortColumn" type="text" placeholder="campo" />
+              </label>
+              <label>
+                <span>Direcao</span>
+                <select id="databaseSortDirection">
+                  <option value="asc">ASC</option>
+                  <option value="desc">DESC</option>
+                </select>
+              </label>
+              <label>
+                <span>Limit</span>
+                <input id="databaseLimit" type="number" min="1" max="500" placeholder="80" />
+              </label>
+              <button id="applyDatabaseFilterButton" class="button-like small">Aplicar</button>
+            </div>
+
+            <div class="database-console-grid">
+              <label class="terminal-field">
+                <span>Console PostgreSQL / MySQL simulado</span>
+                <textarea id="databaseQueryInput" spellcheck="false" placeholder="SELECT email, role FROM users WHERE role = 'admin' ORDER BY email LIMIT 20;"></textarea>
+              </label>
+              <div class="schema-editor glass-lite">
+                <h3>Editor de Schema</h3>
+                <label>
+                  <span>Nova coluna</span>
+                  <input id="schemaColumnInput" type="text" placeholder="cargoInterno" />
+                </label>
+                <label>
+                  <span>Valor padrao</span>
+                  <input id="schemaDefaultInput" type="text" placeholder="-" />
+                </label>
+                <button id="addSchemaColumnButton" class="button-like small">Adicionar coluna</button>
+              </div>
+            </div>
+
+            <div class="database-actions-row">
+              <button id="runDatabaseQueryButton" class="primary-action">Executar SELECT</button>
+              <p id="databaseConsoleMessage" class="muted"></p>
+            </div>
+          </div>
+
+          <div class="panel-head">
+            <div>
+              <h2 id="databaseTableTitle">IndexedDB</h2>
+              <p id="databaseInfo" class="muted">0 registros</p>
+            </div>
+          </div>
+          <div class="table-shell">
+            <div class="table-scroll">
+              <table class="stellar-table">
+                <thead id="databaseTableHead"></thead>
+                <tbody id="databaseTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <div id="profileModal" class="modal-backdrop hidden">
+    <section class="profile-modal glass">
+      <div class="panel-head">
+        <div>
+          <div class="eyebrow">Command Identity</div>
+          <h2>Perfil Expandido</h2>
+          <p class="muted">Dados salvos no IndexedDB local.</p>
+        </div>
+        <button id="closeProfileModalButton" class="stellar-nav-btn">×</button>
+      </div>
+
+      <div class="profile-form-grid">
+        <label id="avatarDropzone" class="avatar-dropzone glass-lite">
+          <input id="profileAvatarInput" type="file" accept="image/*" hidden />
+          <div id="profileAvatarPreview" class="avatar-preview">SO</div>
+          <span>Upload de ícone</span>
+        </label>
+
+        <div class="profile-fields">
+          <label class="profile-field">
+            <span>Nome Completo</span>
+            <input id="profileFullNameInput" type="text" placeholder="Nome real para registros internos" />
+          </label>
+
+          <label class="profile-field featured">
+            <span>Apelido</span>
+            <input id="profileNicknameInput" type="text" placeholder="Nome exibido no Dashboard" />
+          </label>
+
+          <label class="profile-field">
+            <span>Gênero</span>
+            <select id="profileGenderSelect">
+              <option value="masculino">Masculino</option>
+              <option value="feminino">Feminino</option>
+              <option value="neutro">Outro</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="profile-actions">
+        <button id="saveProfileButton" class="primary-action">Salvar Perfil</button>
+        <button id="cancelProfileButton" class="button-like">Cancelar</button>
+      </div>
+    </section>
+  </div>
+
+  <div id="roleModal" class="modal-backdrop hidden">
+    <section class="profile-modal glass">
+      <div class="panel-head">
+        <div>
+          <div class="eyebrow">SuperAdmin</div>
+          <h2>Editar Cargo</h2>
+          <p id="roleModalUser" class="muted"></p>
+        </div>
+        <button id="closeRoleModalButton" class="stellar-nav-btn">×</button>
+      </div>
+      <label class="profile-field">
+        <span>Cargo</span>
+        <select id="roleSelect">
+          <option value="cliente">Cliente</option>
+          <option value="admin">Admin</option>
+          <option value="dono">Dono</option>
+        </select>
+      </label>
+      <div class="profile-actions">
+        <button id="saveRoleButton" class="primary-action">Salvar Cargo</button>
+        <button id="cancelRoleButton" class="button-like">Cancelar</button>
+      </div>
+    </section>
+  </div>
+
+  <div id="logoutConfirmModal" class="modal-backdrop hidden">
+    <section class="confirm-modal glass">
+      <div class="eyebrow">Encerrar Sessao</div>
+      <h2>Deseja encerrar sua sessão na estação?</h2>
+      <div class="profile-actions">
+        <button id="confirmLogoutButton" class="primary-action">Encerrar</button>
+        <button id="cancelLogoutButton" class="button-like">Continuar conectado</button>
+      </div>
+    </section>
+  </div>
+
+  <div id="neonAlert" class="neon-alert hidden" role="alert"></div>
+
+  <aside id="settingsPanel" class="settings-panel glass hidden">
+    <div class="panel-head">
+      <div>
+        <h2>Command Center</h2>
+        <p id="settingsProfileInfo" class="muted">Configurações globais</p>
+      </div>
+      <button id="closeSettingsButton" class="stellar-nav-btn">×</button>
+    </div>
+
+    <label class="settings-field">
+      <span data-i18n="settings.font">Fonte do sistema</span>
+      <select id="fontSelect"></select>
+    </label>
+
+    <label class="settings-field">
+      <span data-i18n="settings.fontUpload">Upload de fonte (.ttf/.woff)</span>
+      <input id="fontUploadInput" type="file" accept=".ttf,.otf,.woff,.woff2" />
+    </label>
+
+    <label class="settings-field">
+      <span data-i18n="settings.theme">Tema galáctico</span>
+      <select id="themeSelect">
+        <option value="neptune">Neptune</option>
+        <option value="supernova">Supernova</option>
+        <option value="blackhole">Buraco Negro</option>
+        <option value="aurora">Aurora</option>
+      </select>
+    </label>
+
+    <label class="settings-field">
+      <span data-i18n="settings.language">Idioma</span>
+      <select id="languageSelect">
+        <option value="pt-BR">PT-BR</option>
+        <option value="en">EN</option>
+        <option value="es">ES</option>
+        <option value="ko">KO</option>
+      </select>
+    </label>
+
+    <div class="history-box">
+      <h3 data-i18n="settings.history">Histórico de Arquivos</h3>
+      <div id="historyList"></div>
+    </div>
+  </aside>
+
+  <div id="cellEditor" class="cell-editor glass hidden">
+    <label>
+      <span data-i18n="sheets.editCell">Editar célula</span>
+      <textarea id="cellEditorInput"></textarea>
+    </label>
+    <div class="cell-editor-actions">
+      <button id="saveCellButton" class="button-like small" data-i18n="common.save">Salvar</button>
+      <button id="cancelCellButton" class="button-like small" data-i18n="common.cancel">Cancelar</button>
+    </div>
+  </div>
+</body>
+</html>
